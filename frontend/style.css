@@ -1,0 +1,152 @@
+:root {
+    --bg-dark: #0f172a;
+    --bg-panel: rgba(30, 41, 59, 0.7);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #3b82f6;
+    --positive: #10b981;
+    --negative: #ef4444;
+    --border: rgba(255,255,255,0.1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    height: 100vh;
+    overflow: hidden;
+}
+
+.hidden { display: none !important; }
+
+.app-container {
+    display: flex; flex-direction: column; height: 100vh;
+}
+
+.topbar {
+    padding: 1rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg-panel);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 50;
+}
+
+.topbar h1 {
+    font-size: 1.25rem; font-weight: 600;
+}
+
+.search-container {
+    position: relative;
+    width: 300px;
+}
+
+#searchInput, #compareInput {
+    width: 100%; padding: 0.75rem 1rem;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.6); color: white;
+    outline: none; transition: border 0.2s;
+}
+
+#searchInput:focus, #compareInput:focus { border-color: var(--accent); }
+
+.search-results {
+    position: absolute; top: 100%; left: 0; right: 0;
+    margin-top: 0.5rem; background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px; max-height: 250px; overflow-y: auto; z-index: 10;
+    backdrop-filter: blur(15px);
+}
+
+.search-item {
+    padding: 0.75rem 1rem; cursor: pointer; transition: background 0.2s;
+    display: flex; justify-content: space-between;
+}
+.search-item:hover { background: rgba(255,255,255,0.1); }
+.search-item strong { color: var(--accent); }
+
+.main-content {
+    display: flex; flex: 1; overflow: hidden;
+}
+
+.sidebar {
+    width: 300px; padding: 2rem;
+    background: var(--bg-panel); backdrop-filter: blur(10px);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 2rem;
+    overflow-y: auto;
+}
+
+.stock-info h2 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+.stock-info p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem; }
+.price-container { display: flex; align-items: baseline; gap: 1rem; }
+#currentPrice { font-size: 2rem; font-weight: 600; }
+.change-pos { color: var(--positive); }
+.change-neg { color: var(--negative); }
+.change-neutral { color: var(--text-muted); }
+
+.controls-section h3, .comparison-section h3 {
+    font-size: 0.875rem; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+}
+
+.toggle-group {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+}
+.toggle-group button {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    color: var(--text-muted); padding: 0.5rem 0.75rem;
+    border-radius: 6px; cursor: pointer; transition: all 0.2s;
+    font-family: inherit;
+}
+.toggle-group button.active {
+    background: var(--accent); color: white; border-color: var(--accent);
+}
+
+.chart-section {
+    flex: 1; padding: 1rem; position: relative;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    overflow-y: auto;
+}
+.chart-container {
+    width: 100%; min-height: 400px;
+    background: rgba(15, 23, 42, 0.4); border-radius: 12px;
+    border: 1px solid var(--border); overflow: hidden; position: relative;
+}
+
+.tags-container {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;
+}
+.tag {
+    background: rgba(255,255,255,0.1); padding: 0.25rem 0.5rem;
+    border-radius: 4px; display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem;
+}
+.tag span { cursor: pointer; color: var(--text-muted); font-weight: bold; }
+.tag span:hover { color: white; }
+
+.candle-info {
+    position: absolute;
+    top: 1.5rem;
+    left: 2rem;
+    z-index: 10;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    display: flex;
+    gap: 1rem;
+    color: var(--text-main);
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+}
+.candle-info span strong {
+    color: var(--text-muted);
+}

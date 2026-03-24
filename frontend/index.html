@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Stock Charts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="topbar">
+            <h1>Indian Stock Charts</h1>
+            <div class="search-container" id="searchContainer">
+                <input type="text" id="searchInput" placeholder="Search NSE/BSE stocks (e.g. RELIANCE)" autocomplete="off">
+                <div id="searchResults" class="search-results hidden"></div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <aside class="sidebar">
+                <div id="stockInfo" class="stock-info hidden">
+                    <h2 id="stockSymbol"></h2>
+                    <p id="stockName"></p>
+                    <div class="price-container">
+                        <span id="currentPrice"></span>
+                        <span id="priceChange"></span>
+                    </div>
+                </div>
+
+                <div class="controls-section">
+                    <h3>Chart Type</h3>
+                    <div class="toggle-group" id="chartTypeGroup">
+                        <button class="active" data-value="Line">Line</button>
+                        <button data-value="Candlestick">Candle</button>
+                        <button data-value="Bar">Bar</button>
+                        <button data-value="Area">Area</button>
+                    </div>
+
+                    <h3>Time Range</h3>
+                    <div class="toggle-group" id="timeRangeGroup">
+                        <button data-value="1D">1D</button>
+                        <button data-value="5D">5D</button>
+                        <button class="active" data-value="1M">1M</button>
+                        <button data-value="3M">3M</button>
+                        <button data-value="6M">6M</button>
+                        <button data-value="1Y">1Y</button>
+                        <button data-value="5Y">5Y</button>
+                    </div>
+                </div>
+
+                <div class="comparison-section hidden" id="comparisonSection">
+                    <h3>Compare With</h3>
+                    <div style="position: relative;">
+                         <input type="text" id="compareInput" placeholder="Add symbol (e.g. TCS)" autocomplete="off">
+                         <div id="compareResults" class="search-results hidden"></div>
+                    </div>
+                    <div id="activeComparisons" class="tags-container"></div>
+                </div>
+            </aside>
+
+            <section class="chart-section">
+                <div id="candleInfo" class="candle-info hidden"></div>
+                <div id="chartContainer" class="chart-container"></div>
+            </section>
+        </main>
+    </div>
+    
+    <script type="module" src="/main.js"></script>
+</body>
+</html>
