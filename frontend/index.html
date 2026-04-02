@@ -12,13 +12,24 @@
         <header class="topbar">
             <h1>Indian Stock Charts</h1>
             <div class="search-container" id="searchContainer">
-                <input type="text" id="searchInput" placeholder="Search NSE/BSE stocks (e.g. RELIANCE)" autocomplete="off">
+                <label class="visually-hidden" for="searchInput">Search stocks by name or symbol</label>
+                <input type="text" id="searchInput" placeholder="Search name or symbol (NSE/BSE)" autocomplete="off">
                 <div id="searchResults" class="search-results hidden"></div>
             </div>
         </header>
 
         <main class="main-content">
             <aside class="sidebar">
+                <div class="symbol-lookup">
+                    <h3>Symbol</h3>
+                    <p class="field-hint">Enter a Yahoo ticker (e.g. <code>RELIANCE.NS</code>, <code>TCS.NS</code>) or a short name — we default to NSE (<code>.NS</code>).</p>
+                    <div class="symbol-row">
+                        <label class="visually-hidden" for="symbolInput">Stock symbol</label>
+                        <input type="text" id="symbolInput" placeholder="e.g. INFY.NS or INFY" autocomplete="off" spellcheck="false">
+                        <button type="button" id="symbolLoadBtn" class="btn-load">Load</button>
+                    </div>
+                </div>
+
                 <div id="stockInfo" class="stock-info hidden">
                     <h2 id="stockSymbol"></h2>
                     <p id="stockName"></p>
@@ -61,6 +72,7 @@
 
             <section class="chart-section">
                 <div id="candleInfo" class="candle-info hidden"></div>
+                <p id="chartError" class="chart-error hidden" role="alert"></p>
                 <div id="chartContainer" class="chart-container"></div>
             </section>
         </main>

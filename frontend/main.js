@@ -1,5 +1,6 @@
 import { createChart, CrosshairMode } from 'lightweight-charts';
 import { setupComparison, updateComparisons } from './comparison.js';
+import { apiUrl, fetchJson } from './apiClient.js';
 
 let chart, mainSeries;
 let currentSettings = {
@@ -23,11 +24,41 @@ const dom = {
     compareInput: document.getElementById('compareInput'),
     compareResults: document.getElementById('compareResults'),
     comparisonSection: document.getElementById('comparisonSection'),
-    candleInfo: document.getElementById('candleInfo')
+    candleInfo: document.getElementById('candleInfo'),
+    chartError: document.getElementById('chartError'),
+    symbolInput: document.getElementById('symbolInput'),
+    symbolLoadBtn: document.getElementById('symbolLoadBtn')
 };
 
+function chartContainerSize() {
+    const el = dom.chartContainer;
+    let w = el.clientWidth || el.getBoundingClientRect().width;
+    let h = el.clientHeight || el.getBoundingClientRect().height;
+    if (!w || w < 50) w = Math.max(window.innerWidth - 340, 400);
+    if (!h || h < 50) h = 400;
+    return { width: Math.floor(w), height: Math.floor(h) };
+}
+
+function setChartError(message) {
+    if (!dom.chartError) return;
+    if (message) {
+        dom.chartError.textContent = message;
+        dom.chartError.classList.remove('hidden');
+    } else {
+        dom.chartError.textContent = '';
+        dom.chartError.classList.add('hidden');
+    }
+}
+
 function initChart() {
+    if (!dom.chartContainer) {
+        console.error('Missing #chartContainer — chart not initialized.');
+        return;
+    }
+    const { width, height } = chartContainerSize();
     chart = createChart(dom.chartContainer, {
+        width,
+        height,
         layout: {
             background: { type: 'solid', color: 'transparent' },
             textColor: '#94a3b8',
@@ -73,12 +104,15 @@ function initChart() {
     const observer = new ResizeObserver(entries => {
         if (entries.length === 0 || entries[0].target !== dom.chartContainer) return;
         const newRect = entries[0].contentRect;
-        chart.applyOptions({ width: newRect.width, height: newRect.height });
+        const w = Math.max(newRect.width, 100);
+        const h = Math.max(newRect.height, 100);
+        chart.applyOptions({ width: w, height: h });
     });
     observer.observe(dom.chartContainer);
 }
 
 function updateSeriesType() {
+    if (!chart) return;
     if (mainSeries) chart.removeSeries(mainSeries);
     
     switch (currentSettings.chartType) {
@@ -103,21 +137,44 @@ function updateSeriesType() {
     }
 }
 
+/** Yahoo tickers use .NS (NSE) or .BO (BSE). Bare names default to NSE. */
+function normalizeSymbolInput(raw) {
+    const s = raw.trim().toUpperCase();
+    if (!s) return '';
+    if (s.endsWith('.NS') || s.endsWith('.BO')) return s;
+    if (/^[A-Z0-9&.-]+$/.test(s)) return `${s}.NS`;
+    return s;
+}
+
+function loadFromSymbolInput() {
+    if (!dom.symbolInput) return;
+    const sym = normalizeSymbolInput(dom.symbolInput.value);
+    if (!sym) return;
+    dom.symbolInput.value = sym;
+    loadStock(sym, '');
+}
+
 async function loadStock(symbol, name) {
     currentSettings.symbol = symbol;
+    if (dom.symbolInput) dom.symbolInput.value = symbol;
     dom.stockSymbol.textContent = symbol;
     dom.stockName.textContent = name || symbol;
     dom.stockInfo.classList.remove('hidden');
     dom.comparisonSection.classList.remove('hidden');
 
     await Promise.all([ fetchQuote(symbol), fetchHistory(symbol) ]);
-    setupComparison(chart, mainSeries, currentSettings);
+    if (chart && mainSeries) {
+        setupComparison(chart, mainSeries, currentSettings);
+    }
 }
 
 async function fetchQuote(symbol) {
     try {
-        const res = await fetch(`/api/quote/${symbol}`);
-        const data = await res.json();
+        const { ok, data } = await fetchJson(apiUrl(`/api/quote/${encodeURIComponent(symbol)}`));
+        if (!ok || data == null || typeof data !== 'object') {
+            console.error('Quote error:', ok, data);
+            return;
+        }
 
         if (data.marketLive === false) {
             dom.currentPrice.textContent = '—';
@@ -151,9 +208,24 @@ async function fetchQuote(symbol) {
 
 async function fetchHistory(symbol) {
     try {
-        const res = await fetch(`/api/history/${symbol}?range=${currentSettings.timeRange}`);
-        const data = await res.json();
-        
+        const q = new URLSearchParams({ range: currentSettings.timeRange });
+        const { ok, data } = await fetchJson(
+            apiUrl(`/api/history/${encodeURIComponent(symbol)}?${q}`)
+        );
+        if (!ok) {
+            setChartError(
+                'Cannot load chart data. Start the backend (cd backend && npm start) so the API is available on port 3001, then refresh.'
+            );
+            console.error('History HTTP error:', data);
+            return;
+        }
+        if (!Array.isArray(data)) {
+            setChartError('Chart data was not in the expected format. Check the browser console.');
+            console.error('History: expected array, got', data);
+            return;
+        }
+        setChartError('');
+
         const mappedData = data.map(d => {
             if (currentSettings.chartType === 'Candlestick' || currentSettings.chartType === 'Bar') {
                 return { time: d.time, open: d.open, high: d.high, low: d.low, close: d.close };
@@ -161,10 +233,13 @@ async function fetchHistory(symbol) {
             return { time: d.time, value: d.value };
         });
 
-        mainSeries.setData(mappedData);
-        chart.timeScale().fitContent();
+        if (mainSeries && chart) {
+            mainSeries.setData(mappedData);
+            chart.timeScale().fitContent();
+        }
 
     } catch (e) {
+        setChartError('Failed to load chart data. See console for details.');
         console.error('History error:', e);
     }
 }
@@ -178,6 +253,7 @@ const popularStocks = [
 ];
 
 function renderSearchResults(results) {
+    if (!dom.searchResults) return;
     dom.searchResults.innerHTML = '';
     if (results.length > 0) {
         // Add a small header if these are default suggestions
@@ -209,13 +285,22 @@ function renderSearchResults(results) {
 }
 
 let searchTimeout;
-dom.searchInput.addEventListener('focus', () => {
+
+dom.symbolLoadBtn?.addEventListener('click', () => loadFromSymbolInput());
+dom.symbolInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        loadFromSymbolInput();
+    }
+});
+
+dom.searchInput?.addEventListener('focus', () => {
     if (!dom.searchInput.value.trim()) {
         renderSearchResults(popularStocks);
     }
 });
 
-dom.searchInput.addEventListener('input', (e) => {
+dom.searchInput?.addEventListener('input', (e) => {
     clearTimeout(searchTimeout);
     const q = e.target.value.trim();
     if (!q) {
@@ -223,14 +308,19 @@ dom.searchInput.addEventListener('input', (e) => {
         return;
     }
     searchTimeout = setTimeout(async () => {
-        const res = await fetch(`/api/search?q=${q}`);
-        const results = await res.json();
+        const { ok, data: results } = await fetchJson(
+            apiUrl(`/api/search?q=${encodeURIComponent(q)}`)
+        );
+        if (!ok || !Array.isArray(results)) {
+            console.error('Search error:', results);
+            return;
+        }
         renderSearchResults(results);
     }, 300);
 });
 
 // Controls
-dom.chartTypeGroup.addEventListener('click', e => {
+dom.chartTypeGroup?.addEventListener('click', e => {
     if (e.target.tagName !== 'BUTTON') return;
     document.querySelectorAll('#chartTypeGroup button').forEach(b => b.classList.remove('active'));
     e.target.classList.add('active');
@@ -240,7 +330,7 @@ dom.chartTypeGroup.addEventListener('click', e => {
     updateComparisons(); // Sync comparison charts
 });
 
-dom.timeRangeGroup.addEventListener('click', e => {
+dom.timeRangeGroup?.addEventListener('click', e => {
     if (e.target.tagName !== 'BUTTON') return;
     document.querySelectorAll('#timeRangeGroup button').forEach(b => b.classList.remove('active'));
     e.target.classList.add('active');
@@ -258,5 +348,11 @@ document.addEventListener('click', e => {
 initChart();
 updateSeriesType();
 
-// Default load if desired
-loadStock('RELIANCE.NS', 'Reliance Industries');
+// Wait for layout so the chart container has non-zero size (flex/grid); avoids an invisible chart when data loads too early.
+requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+        if (chart && mainSeries) {
+            loadStock('RELIANCE.NS', 'Reliance Industries');
+        }
+    });
+});

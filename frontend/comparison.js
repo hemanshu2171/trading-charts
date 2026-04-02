@@ -1,4 +1,5 @@
 import { createChart, CrosshairMode } from 'lightweight-charts';
+import { apiUrl, fetchJson } from './apiClient.js';
 
 let chartInst;
 let compareSeriesMap = new Map();
@@ -55,8 +56,14 @@ async function fetchComparisonHistory(symbol) {
     const s = compareSeriesMap.get(symbol);
     if (!s || !s.series) return;
     try {
-        const res = await fetch(`/api/history/${symbol}?range=${currentSettingsRef.timeRange}`);
-        const data = await res.json();
+        const q = new URLSearchParams({ range: currentSettingsRef.timeRange });
+        const { ok, data } = await fetchJson(
+            apiUrl(`/api/history/${encodeURIComponent(symbol)}?${q}`)
+        );
+        if (!ok || !Array.isArray(data)) {
+            console.error('Comparison history error:', data);
+            return;
+        }
         const mappedData = data.map(d => {
             if (currentSettingsRef.chartType === 'Candlestick' || currentSettingsRef.chartType === 'Bar') {
                 return { time: d.time, open: d.open, high: d.high, low: d.low, close: d.close };
@@ -83,6 +90,7 @@ const popularStocks = [
 ];
 
 function renderCompareResults(results) {
+    if (!compareResults) return;
     compareResults.innerHTML = '';
     if (results.length > 0) {
         if (results === popularStocks) {
@@ -127,8 +135,14 @@ compareInput?.addEventListener('input', (e) => {
     }
     searchTimeout = setTimeout(async () => {
         try {
-            const res = await fetch(`/api/search?q=${q}`);
-            const results = await res.json();
+            const { ok, data: results } = await fetchJson(
+                apiUrl(`/api/search?q=${encodeURIComponent(q)}`)
+            );
+            if (!ok || !Array.isArray(results)) {
+                console.error('Compare search error:', results);
+                compareResults.classList.add('hidden');
+                return;
+            }
             renderCompareResults(results);
         } catch (error) {
             console.error('Search error:', error);
@@ -196,6 +210,7 @@ async function addComparison(symbol) {
     
     // Add tag
     const activeComps = document.getElementById('activeComparisons');
+    if (!activeComps) return;
     const tag = document.createElement('div');
     tag.className = 'tag';
     tag.style.borderLeft = `3px solid ${color}`;
